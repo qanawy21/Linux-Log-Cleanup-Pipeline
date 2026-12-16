@@ -1,0 +1,34 @@
+To: ML Data Prep Team
+From: Mahmoud Sheheto, Junior MLOps Engineer
+CC: Yuki Tanaka, Senior MLOps Engineer
+Subject: Log Cleanup Pipeline
+
+Hi team,
+
+Following up on the massive server log dump we received from our new enterprise client, I have designed a lightweight shell pipeline to sanitize the data for the data science team's intrusion detection model. 
+
+Since we are operating securely on our isolated, headless Kali infrastructure here at TerminalMind Labs, this approach avoids heavy scripting or GUI spreadsheet applications. Instead, it utilizes standard Linux text utilities to isolate the target flags and format the data with minimal system overhead.
+
+### Proposed Pipeline One-Liner:
+`cat raw_logs.csv | grep -i "ERROR" | uniq | tr '\n' ',' > output/cleaned_logs.csv`
+
+### Step-by-Step Breakdown:
+Below is the technical explanation of how each utility in the pipeline transforms the raw log dump into our final ingested string:
+
+1. cat: Reads the raw contents of `raw_logs.csv` sequentially and streams them to standard output (stdout), serving as the entry point to feed the dataset into the pipeline without creating intermediate temporary files.
+
+2. grep: Receives the data stream via the pipe (`|`) operator and runs `grep -i "ERROR"`, using the `-i` flag for case-insensitive matching so that only rows containing the error flag (both uppercase `ERROR` and lowercase `error`) are extracted while `INFO`, `DEBUG`, and `WARNING` entries are filtered out.
+
+3. uniq: Processes the filtered error stream and omits adjacent (consecutive) duplicate lines—such as repeated identical SSH brute-force attempts or worker thread out-of-memory alerts—ensuring redundant consecutive log bursts are deduplicated.
+
+4. tr: Executes `tr '\n' ','` to translate every newline character (`\n`) into a comma (`,`), flattening the multiline error entries into a single continuous comma-separated string ready for model ingestion.
+
+5. Output Redirection (>): Redirects the final standard output of the pipeline using `>` and saves it directly into `output/cleaned_logs.csv` (creating the file in the `output` directory, or overwriting it if it already exists).
+
+Please review the above command and breakdown. If this looks good to the data science team, we can immediately run this against the `raw_logs.csv` in the secure temp directory and feed it into the model.
+
+Best regards,
+
+Mahmoud Sheheto
+Junior MLOps Engineer
+TerminalMind Labs
